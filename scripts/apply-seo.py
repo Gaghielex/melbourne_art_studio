@@ -87,7 +87,7 @@ PAGES = {
           "name": "How long does a commission take?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Most commissions take 2-4 weeks to complete, depending on the complexity and medium. Digital works are typically faster than traditional paintings."
+            "text": "Most commissions take 2-4 weeks to complete, depending on the complexity and medium. Digital works are typically faster than traditional paintings. Timelines can also vary depending on where my commission queue currently sits, and we can talk through exactly what that looks like for your piece during your consultation."
           }
         },
         {

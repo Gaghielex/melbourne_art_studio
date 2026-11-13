@@ -195,141 +195,95 @@ function initReviewsCarousel() {
     const slides = document.querySelectorAll('.review-slide');
     const nextButton = document.getElementById('next-review');
     const prevButton = document.getElementById('prev-review');
-    const paginationDots = document.querySelectorAll('.pagination-dot');
-    
+    const dotsWrap = document.querySelector('.reviews-pagination');
+
     if (!track || slides.length === 0) return;
-    
-    let currentIndex = 0;
+
     let slidesToShow = 1; // Default for mobile
-    
+    let currentPage = 0;
+
+    const totalPages = () => Math.ceil(slides.length / slidesToShow);
+
+    // Pages advance by `slidesToShow`; the last page is pinned to the end of the
+    // track so it never shows empty space (which means it can overlap the page
+    // before it when the slide count isn't a multiple of slidesToShow).
+    const pageStart = (page) => Math.min(page * slidesToShow, slides.length - slidesToShow);
+
+    // One dot per page, rebuilt whenever the page count changes (screen size).
+    function renderDots() {
+        if (!dotsWrap) return;
+        dotsWrap.innerHTML = '';
+        for (let i = 0; i < totalPages(); i++) {
+            const dot = document.createElement('button');
+            dot.className = 'h-2 w-8 bg-primary/30 rounded-full pagination-dot';
+            dot.setAttribute('aria-label', `Go to reviews page ${i + 1}`);
+            dot.addEventListener('click', () => goToPage(i));
+            dotsWrap.appendChild(dot);
+        }
+    }
+
+    function goToPage(page) {
+        currentPage = Math.max(0, Math.min(page, totalPages() - 1));
+        const slideWidth = 100 / slidesToShow;
+        track.style.transform = `translateX(${-pageStart(currentPage) * slideWidth}%)`;
+        if (dotsWrap) {
+            dotsWrap.querySelectorAll('.pagination-dot').forEach((dot, i) => {
+                dot.classList.toggle('active', i === currentPage);
+            });
+        }
+    }
+
     // Determine how many slides to show based on screen width
     function updateSlidesToShow() {
-        if (window.innerWidth >= 768) {
-            slidesToShow = 3; // Show 3 on medium screens and up
-        } else {
-            slidesToShow = 1; // Show 1 on small screens
-        }
-        goToSlide(currentIndex);
+        const firstVisible = pageStart(currentPage);
+        slidesToShow = window.innerWidth >= 768 ? 3 : 1;
+        renderDots();
+        goToPage(Math.floor(firstVisible / slidesToShow));
     }
-    
+
     // Set initial state
     updateSlidesToShow();
     window.addEventListener('resize', updateSlidesToShow);
-    
-    // Function to update the carousel position
-    function goToSlide(index) {
-        // Make sure index is in bounds
-        if (index < 0) {
-            index = 0;
-        } else if (index > slides.length - slidesToShow) {
-            index = slides.length - slidesToShow;
-        }
-        
-        currentIndex = index;
-        
-        // Calculate the percentage to translate
-        const slideWidth = 100 / slidesToShow;
-        const translateX = -index * slideWidth;
-        
-        // Apply the transform
-        track.style.transform = `translateX(${translateX}%)`;
-        
-        // Update pagination dots
-        updatePaginationDots();
-    }
-    
-    // Update pagination dots to reflect current position
-    function updatePaginationDots() {
-        const totalPages = Math.ceil(slides.length / slidesToShow);
-        const currentPage = Math.floor(currentIndex / slidesToShow);
-        
-        // Make sure we don't have more dots than pages
-        paginationDots.forEach((dot, i) => {
-            if (i < totalPages) {
-                dot.style.display = 'block';
-                if (i === currentPage) {
-                    dot.classList.add('active');
-                } else {
-                    dot.classList.remove('active');
-                }
-            } else {
-                dot.style.display = 'none';
-            }
-        });
-    }
-    
-    // Event listeners for next/prev buttons
-    if (nextButton) {
-        nextButton.addEventListener('click', () => {
-            goToSlide(currentIndex + slidesToShow);
-        });
-    }
-    
-    if (prevButton) {
-        prevButton.addEventListener('click', () => {
-            goToSlide(currentIndex - slidesToShow);
-        });
-    }
-    
-    // Event listeners for pagination dots
-    paginationDots.forEach((dot, i) => {
-        dot.addEventListener('click', () => {
-            goToSlide(i * slidesToShow);
-        });
-    });
-    
+
+    if (nextButton) nextButton.addEventListener('click', () => goToPage(currentPage + 1));
+    if (prevButton) prevButton.addEventListener('click', () => goToPage(currentPage - 1));
+
     // Touch swipe functionality
     let touchStartX = 0;
     let touchEndX = 0;
-    
+
     track.addEventListener('touchstart', (e) => {
         touchStartX = e.changedTouches[0].screenX;
     });
-    
+
     track.addEventListener('touchend', (e) => {
         touchEndX = e.changedTouches[0].screenX;
-        handleSwipe();
-    });
-    
-    function handleSwipe() {
         const swipeThreshold = 50;
-        if (touchEndX < touchStartX - swipeThreshold) {
-            // Swipe left, go to next
-            goToSlide(currentIndex + slidesToShow);
-        }
-        if (touchEndX > touchStartX + swipeThreshold) {
-            // Swipe right, go to previous
-            goToSlide(currentIndex - slidesToShow);
-        }
-    }
-    
-    // Auto-play functionality (optional)
+        if (touchEndX < touchStartX - swipeThreshold) goToPage(currentPage + 1); // swipe left: next
+        if (touchEndX > touchStartX + swipeThreshold) goToPage(currentPage - 1); // swipe right: previous
+    });
+
+    // Auto-play: advance every 5 seconds, looping back to the first page
     let autoplayInterval = null;
-    
+
     function startAutoplay() {
+        stopAutoplay();
         autoplayInterval = setInterval(() => {
-            // Check if we've reached the end
-            if (currentIndex >= slides.length - slidesToShow) {
-                goToSlide(0); // Go back to the beginning
-            } else {
-                goToSlide(currentIndex + slidesToShow);
-            }
-        }, 5000); // Change slide every 5 seconds
+            goToPage(currentPage >= totalPages() - 1 ? 0 : currentPage + 1);
+        }, 5000);
     }
-    
+
     function stopAutoplay() {
         if (autoplayInterval) {
             clearInterval(autoplayInterval);
+            autoplayInterval = null;
         }
     }
-    
-    // Start autoplay by default
+
     startAutoplay();
-    
-    // Pause autoplay on hover or touch
+
+    // Pause autoplay on hover or touch, resume when the pointer leaves
     track.addEventListener('mouseenter', stopAutoplay);
     track.addEventListener('touchstart', stopAutoplay);
-    
-    // Resume autoplay when mouse leaves
     track.addEventListener('mouseleave', startAutoplay);
 }
