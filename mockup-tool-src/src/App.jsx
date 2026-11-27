@@ -2,6 +2,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ColorPicker } from './ColorPicker.jsx'
 import { ZoomStage } from './ZoomStage.jsx'
 import { GalleryPicker } from './GalleryPicker.jsx'
+import { BrandLockup } from './BrandLockup.jsx'
+import { ToolsButton } from './ToolDrawer.jsx'
+import { useTheme } from './theme.js'
 import { Carousel } from './Carousel.jsx'
 import { applyLighting, extractPalette, LIGHT_STYLES, MAT_PRESETS, rgbToHex, WALL_TONES } from './engine/color.js'
 import { applyCompositeFilters, DEFAULT_FILTERS, FILTER_PRESETS, FILTER_SLIDERS, filtersMatch } from './engine/filters.js'
@@ -214,7 +217,7 @@ const CATEGORIES = [
   { key: 'export', label: 'Export', icon: 'fa-download' },
 ]
 
-export default function App() {
+export default function App({ onOpenTools }) {
   const fileInputRef = useRef(null)
   const [pickerOpen, setPickerOpen] = useState(false)
   const compositeRef = useRef(null)
@@ -279,9 +282,7 @@ export default function App() {
   const [texturesReady, setTexturesReady] = useState(false)
   const [rendering, setRendering] = useState(false)
   const [editingCorners, setEditingCorners] = useState(true)
-  const [theme, setTheme] = useState(() =>
-    window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light',
-  )
+  const [theme, setTheme] = useTheme()
 
   const activePiece = pieces[activeIndex] || null
   // With one piece there is nothing to pick, so it is always the selection —
@@ -352,10 +353,6 @@ export default function App() {
       cancelled = true
     }
   }, [artTexture])
-
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme
-  }, [theme])
 
   // `flat` is for finished, already-straight artwork (e.g. from the site gallery):
   // it skips corner straightening and goes straight to the wall.
@@ -1169,17 +1166,9 @@ export default function App() {
     resetArrangement()
   }
   const brandLockup = (
-    <div className="brand-lockup">
-      <img
-        className="brand-logo"
-        src={`${import.meta.env.BASE_URL}branding/${theme === 'dark' ? 'magpie-dark' : 'magpie-light'}.svg`}
-        alt="Melbourne ArtStudio"
-      />
-      <div>
-        <div className="brand-mark">
-          <strong>Melbourne</strong> ArtStudio
-        </div>
-      </div>
+    <div className="header-left">
+      <ToolsButton onClick={onOpenTools} />
+      <BrandLockup theme={theme} />
     </div>
   )
   const themeToggle = (
