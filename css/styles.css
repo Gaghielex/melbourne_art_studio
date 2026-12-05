@@ -501,10 +501,22 @@ html {
 }
 
 
-/* Custom focus styles */
+/* Custom focus styles: shown for keyboard focus (and text fields), not left
+   behind after a mouse or touch click on a link or button. */
 :focus {
     outline: none;
+}
+
+:focus-visible {
+    outline: none;
     box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.3);
+}
+
+/* Tailwind's focus:ring-* utilities set the same kind of ring; switch it off for
+   non-keyboard focus too, leaving each element's own shadow untouched. */
+html :focus:not(:focus-visible) {
+    --tw-ring-shadow: 0 0 #0000 !important;
+    --tw-ring-offset-shadow: 0 0 #0000 !important;
 }
 
 /* Custom scrollbar */
